@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物質の性質トレーナー</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#21262d; --border:#30363d;
+  --blue:#4da6e8; --orange:#e07b3a; --green:#3fb950;
+  --yellow:#d29922; --text:#e6edf3; --muted:#8b949e;
+  --ok:#3fb950; --ng:#f78166; --ok-bg:#1a4a2e; --ng-bg:#4a1a1a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 60px;}
+
+/* ── モード選択 ── */
+#modeScreen{width:100%;max-width:640px;display:flex;flex-direction:column;gap:18px;}
+.tag{font-family:'Space Mono',monospace;font-size:11px;color:var(--blue);letter-spacing:3px;text-transform:uppercase;}
+h1{font-size:24px;font-weight:900;margin-top:4px;}
+.mode-cards{display:flex;flex-direction:column;gap:10px;}
+.mode-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:18px 20px;cursor:pointer;transition:all .18s;display:flex;flex-direction:column;gap:5px;}
+.mode-card:hover{transform:translateY(-2px);}
+.mode-card.ma:hover{border-color:var(--blue);box-shadow:0 4px 20px rgba(77,166,232,.15);}
+.mode-card.mb:hover{border-color:var(--orange);box-shadow:0 4px 20px rgba(224,123,58,.15);}
+.mode-card.mc:hover{border-color:var(--green);box-shadow:0 4px 20px rgba(63,185,80,.15);}
+.mode-card.ml:hover{border-color:var(--muted);}
+.mc-tag{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;}
+.mc-tag.a{color:var(--blue);}.mc-tag.b{color:var(--orange);}.mc-tag.c{color:var(--green);}.mc-tag.l{color:var(--muted);}
+.mc-title{font-size:16px;font-weight:700;}
+.mc-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+.mc-ex{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);
+  background:var(--surface2);border-radius:6px;padding:6px 10px;margin-top:2px;}
+.ha{color:var(--blue);font-weight:700;}
+.hb{color:var(--orange);}
+.hc{color:var(--green);}
+
+/* ── 共通クイズUI ── */
+#quizWrap{width:100%;max-width:640px;display:none;flex-direction:column;gap:14px;}
+#quizWrap.show{display:flex;}
+header{display:flex;flex-direction:column;gap:8px;}
+.hdr-top{display:flex;align-items:center;gap:10px;}
+.back-btn{background:none;border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;}
+.back-btn:hover{border-color:var(--muted);color:var(--text);}
+.mbadge{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;
+  padding:3px 8px;border-radius:20px;text-transform:uppercase;}
+.mbadge.a{background:rgba(77,166,232,.15);color:var(--blue);}
+.mbadge.b{background:rgba(224,123,58,.15);color:var(--orange);}
+.mbadge.c{background:rgba(63,185,80,.15);color:var(--green);}
+.quiz-title{font-size:14px;font-weight:700;}
+.stats{display:flex;gap:16px;font-size:12px;color:var(--muted);}
+.stats strong{font-family:'Space Mono',monospace;}
+.pbar{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.pfill{height:100%;border-radius:2px;transition:width .3s;}
+.pfill.a{background:var(--blue);}
+.pfill.b{background:var(--orange);}
+.pfill.c{background:var(--green);}
+
+/* ── カード ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 20px;display:flex;flex-direction:column;gap:14px;}
+.card-lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.q-text{font-size:15px;font-weight:700;line-height:1.7;}
+.note-text{font-size:11px;color:var(--muted);line-height:1.6;border-left:2px solid var(--border);padding-left:10px;}
+
+/* ── MODE A: 穴埋め ── */
+.fill-sentence{font-size:14px;line-height:2.2;font-weight:500;}
+.blank{display:inline-block;min-width:80px;border-bottom:2px solid var(--blue);
+  padding:0 6px;margin:0 2px;cursor:pointer;color:var(--blue);font-weight:700;
+  text-align:center;border-radius:4px 4px 0 0;transition:background .15s;}
+.blank:hover{background:rgba(77,166,232,.1);}
+.blank.selected{background:rgba(77,166,232,.15);}
+.blank.correct{border-color:var(--ok);color:var(--ok);background:rgba(63,185,80,.1);}
+.blank.wrong{border-color:var(--ng);color:var(--ng);background:rgba(247,129,102,.1);}
+.choices-row{display:flex;flex-wrap:wrap;gap:8px;}
+.choice-chip{background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:7px 14px;font-size:13px;cursor:pointer;transition:all .15s;}
+.choice-chip:hover{border-color:var(--blue);color:var(--blue);}
+.choice-chip.used{opacity:0.3;pointer-events:none;}
+
+/* ── MODE B: 4択 ── */
+.choices-grid{display:flex;flex-direction:column;gap:8px;}
+.choice-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:13px 16px;font-size:13px;text-align:left;cursor:pointer;transition:all .15s;
+  font-family:'Noto Sans JP',sans-serif;color:var(--text);line-height:1.5;}
+.choice-btn:hover:not(:disabled){border-color:var(--orange);background:rgba(224,123,58,.08);}
+.choice-btn.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok);}
+.choice-btn.ng{border-color:var(--ng);background:var(--ng-bg);color:var(--ng);}
+.choice-btn:disabled{cursor:default;}
+
+/* ── MODE C: ○× ── */
+.ox-wrap{display:flex;gap:12px;}
+.ox-btn{flex:1;padding:18px;font-size:28px;border-radius:12px;border:2px solid var(--border);
+  background:var(--surface2);cursor:pointer;transition:all .2s;font-family:'Noto Sans JP',sans-serif;}
+.ox-btn.o:hover{border-color:var(--ok);background:var(--ok-bg);}
+.ox-btn.x:hover{border-color:var(--ng);background:var(--ng-bg);}
+.ox-btn.ok{border-color:var(--ok);background:var(--ok-bg);}
+.ox-btn.ng{border-color:var(--ng);background:var(--ng-bg);}
+.ox-btn:disabled{cursor:default;}
+
+/* ── 解説 ── */
+.result{background:var(--surface2);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.7;display:none;}
+.result.show{display:block;}
+.result.ok{border-left:3px solid var(--ok);}
+.result.ng{border-left:3px solid var(--ng);}
+.res-icon{font-size:18px;font-weight:900;margin-bottom:4px;}
+.res-icon.ok{color:var(--ok);}
+.res-icon.ng{color:var(--ng);}
+.ans-det{margin-top:6px;color:var(--muted);font-size:12px;}
+
+/* ── アクション ── */
+.actions{display:flex;gap:10px;}
+.btn-primary{flex:1;padding:14px;background:var(--blue);color:#fff;border:none;
+  border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;transition:opacity .15s;}
+.btn-primary:hover{opacity:.85;}
+.btn-primary.b{background:var(--orange);}
+.btn-primary.c{background:var(--green);}
+.btn-sec{padding:14px 18px;background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:10px;font-size:13px;
+  font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .15s;}
+.btn-sec:hover{border-color:var(--muted);color:var(--text);}
+
+/* ── 完了画面 ── */
+.done{display:none;flex-direction:column;align-items:center;gap:16px;text-align:center;width:100%;}
+.done.show{display:flex;}
+.score-big{font-size:64px;font-weight:900;font-family:'Space Mono',monospace;color:var(--blue);line-height:1;}
+.score-lbl{color:var(--muted);font-size:13px;}
+.weak-list{width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:16px;text-align:left;}
+.weak-list h3{font-size:11px;color:var(--yellow);letter-spacing:2px;
+  font-family:'Space Mono',monospace;margin-bottom:10px;}
+.weak-item{padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;
+  display:flex;justify-content:space-between;align-items:center;}
+.weak-item:last-child{border-bottom:none;}
+.miss-ct{font-family:'Space Mono',monospace;font-size:11px;color:var(--ng);}
+
+/* ── LIST ── */
+#listScreen{width:100%;max-width:640px;display:none;flex-direction:column;gap:4px;}
+#listScreen.show{display:flex;}
+.list-sec-ttl{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);margin:14px 0 5px;}
+.list-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:10px 14px;display:flex;flex-direction:column;gap:3px;margin-bottom:4px;}
+.list-q{font-size:12px;font-weight:700;}
+.list-a{font-size:11px;color:var(--green);}
+.hidden{display:none!important;}
+.mode-btns{display:flex;gap:8px;margin-top:8px;}
+.mode-btn{flex:1;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;
+  cursor:pointer;border:1.5px solid;font-family:'Noto Sans JP',sans-serif;transition:all .15s;}
+.mode-btn.rand{background:transparent;}
+.mode-btn.all{background:transparent;}
+.ma .mode-btn{border-color:var(--blue);color:var(--blue);}
+.ma .mode-btn:hover{background:rgba(77,166,232,.15);}
+.mb .mode-btn{border-color:var(--orange);color:var(--orange);}
+.mb .mode-btn:hover{background:rgba(224,123,58,.15);}
+.mc .mode-btn{border-color:var(--green);color:var(--green);}
+.mc .mode-btn:hover{background:rgba(63,185,80,.15);}
+</style>
+</head>
+<body>
+
+<!-- ══ モード選択 ══ -->
+<div id="modeScreen">
+  <div>
+    <div class="tag">中学１年 理科</div>
+    <h1>物質の性質トレーナー</h1>
+  </div>
+  <div class="mode-cards">
+    <div class="mode-card ma">
+      <div class="mc-tag a">MODE A</div>
+      <div class="mc-title">穴埋めクイズ</div>
+      <div class="mc-desc">重要な文の空欄に正しい語句をタップして埋める。有機物・金属・密度の3セクション。全12問収録。</div>
+      <div class="mc-ex">有機物は必ず<span class="ha">[ ? ]</span>を含み、燃えると<span class="ha">[ ? ]</span>を発生させる。</div>
+      <div class="mode-btns">
+        <button class="mode-btn rand" onclick="startMode('A',false)">ランダム5問</button>
+        <button class="mode-btn all"  onclick="startMode('A',true)">全問トライアル（12問）</button>
+      </div>
+    </div>
+    <div class="mode-card mb">
+      <div class="mc-tag b">MODE B</div>
+      <div class="mc-title">４択クイズ</div>
+      <div class="mc-desc">有機物・無機物・金属・密度に関する問題を4択で答える。全25問収録。</div>
+      <div class="mc-ex">砂糖を加熱するとどうなるか？ <span class="hb">→ A〜Dから選ぶ</span></div>
+      <div class="mode-btns">
+        <button class="mode-btn rand" onclick="startMode('B',false)">ランダム15問</button>
+        <button class="mode-btn all"  onclick="startMode('B',true)">全問トライアル（25問）</button>
+      </div>
+    </div>
+    <div class="mode-card mc">
+      <div class="mc-tag c">MODE C</div>
+      <div class="mc-title">○×クイズ</div>
+      <div class="mc-desc">間違えやすいポイントを正誤判定。解説付きでしっかり理解。全20問収録。</div>
+      <div class="mc-ex">炭素は有機物である。 <span class="hc">→ ○ or ×</span></div>
+      <div class="mode-btns">
+        <button class="mode-btn rand" onclick="startMode('C',false)">ランダム10問</button>
+        <button class="mode-btn all"  onclick="startMode('C',true)">全問トライアル（20問）</button>
+      </div>
+    </div>
+    <div class="mode-card ml" onclick="showList()">
+      <div class="mc-tag l">LIST</div>
+      <div class="mc-title">収録問題一覧</div>
+      <div class="mc-desc">全問題の答えを確認できます。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 問題一覧 ══ -->
+<div id="listScreen">
+  <div style="width:100%;max-width:640px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      <button class="back-btn" onclick="hideList()">← モード選択</button>
+      <span style="font-size:18px;font-weight:900;">全問題・答え一覧</span>
+    </div>
+    <div class="list-sec-ttl">MODE A — 穴埋めクイズ</div>
+    <div id="listA"></div>
+    <div class="list-sec-ttl">MODE B — ４択クイズ</div>
+    <div id="listB"></div>
+    <div class="list-sec-ttl">MODE C — ○×クイズ</div>
+    <div id="listC"></div>
+  </div>
+</div>
+
+<!-- ══ クイズ画面 ══ -->
+<div id="quizWrap">
+  <header>
+    <div class="hdr-top">
+      <button class="back-btn" onclick="goHome()">← モード選択</button>
+      <span class="mbadge a" id="mbadge">MODE A</span>
+      <span class="quiz-title" id="qTitle">穴埋めクイズ</span>
+    </div>
+    <div class="stats">
+      <div>進捗 <strong id="progTxt">0 / 0</strong></div>
+      <div>正解 <strong id="okCnt" style="color:var(--ok)">0</strong></div>
+      <div>ミス <strong id="ngCnt" style="color:var(--ng)">0</strong></div>
+    </div>
+  </header>
+  <div class="pbar"><div class="pfill a" id="pfill" style="width:0%"></div></div>
+
+  <div class="card" id="qCard">
+    <div class="card-lbl" id="cardLbl">問題</div>
+    <div class="q-text" id="qText"></div>
+    <div id="fillWrap" class="hidden"></div>
+    <div id="choicesWrap" class="hidden"></div>
+    <div id="oxWrap" class="ox-wrap hidden">
+      <button class="ox-btn o" id="oxO" onclick="selectOX('o')">○</button>
+      <button class="ox-btn x" id="oxX" onclick="selectOX('x')">×</button>
+    </div>
+  </div>
+
+  <div class="result hidden" id="result">
+    <div class="res-icon" id="resIcon"></div>
+    <div id="resTxt"></div>
+    <div class="ans-det" id="resDet"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary a" id="checkBtn" onclick="doCheck()">答え合わせ</button>
+    <button class="btn-sec hidden" id="nextBtn" onclick="doNext()">次へ →</button>
+  </div>
+
+  <div class="done hidden" id="doneScreen">
+    <div class="score-big" id="finalPct"></div>
+    <div class="score-lbl">正解率</div>
+    <div style="font-size:16px;color:var(--muted)" id="doneMsg"></div>
+    <div class="weak-list hidden" id="weakList">
+      <h3>⚠ 苦手な問題</h3>
+      <div id="weakItems"></div>
+    </div>
+    <div style="display:flex;gap:10px;width:100%">
+      <button class="btn-primary a" id="restartBtn" onclick="restartAll()">もう一度</button>
+      <button class="btn-primary a hidden" id="retryBtn" onclick="startRetry()">ミス問題を解く</button>
+    </div>
+    <button class="btn-sec" onclick="goHome()">モード選択に戻る</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// 問題データ
+// ════════════════════════════════════════
+
+// MODE A: 穴埋め
+const FILL_QA = [
+  {
+    id:'f01', section:'① 有機物と無機物',
+    label:'有機物の定義を完成させよ',
+    template:'有機物は必ず【炭素】を含み、燃えると【二酸化炭素】を発生させる。多くは【水素】も含むため、燃えると【水】もできる。',
+    blanks:['炭素','二酸化炭素','水素','水'],
+    options:['炭素','二酸化炭素','水素','水','酸素','窒素'],
+  },
+  {
+    id:'f02', section:'① 有機物と無機物',
+    label:'有機物の燃焼実験を完成させよ',
+    template:'有機物を燃やすと発生した気体を【石灰水】に通すと白くにごる。これは【二酸化炭素】が発生した証拠。また、集気びんの内側がくもるのは【水】が発生したからで、青色の【塩化コバルト紙】が赤色に変わることで確認できる。',
+    blanks:['石灰水','二酸化炭素','水','塩化コバルト紙'],
+    options:['石灰水','二酸化炭素','水','塩化コバルト紙','BTB溶液','酸素'],
+  },
+  {
+    id:'f03', section:'① 有機物と無機物',
+    label:'無機物の定義と白い粉末の区別を完成させよ',
+    template:'有機物以外の物質を【無機物】という。砂糖を加熱すると茶色になり燃えて黒い【炭】が残る。食塩を加熱しても【変化しない】。デンプンは水に入れると【溶けない】。',
+    blanks:['無機物','炭','変化しない','溶けない'],
+    options:['無機物','炭','変化しない','溶けない','有機物','溶ける'],
+  },
+  {
+    id:'f04', section:'② 金属と非金属',
+    label:'金属の性質を完成させよ',
+    template:'金属はみがくと【金属光沢】が出る。たたくと広がる性質を【展性】、引っ張るとのびる性質を【延性】という。また電気や熱を【よく通す】。磁石につく性質は金属に【共通ではない】。',
+    blanks:['金属光沢','展性','延性','よく通す','共通ではない'],
+    options:['金属光沢','展性','延性','よく通す','共通ではない','すべて共通','通さない'],
+  },
+  {
+    id:'f05', section:'③ 密度',
+    label:'密度の定義と公式を完成させよ',
+    template:'密度とは物質の一定【体積】あたりの【質量】のこと。単位は【g/cm³】。密度は物質の大きさや形に関係なく物質ごとに【決まった値】を示す。',
+    blanks:['体積','質量','g/cm³','決まった値'],
+    options:['体積','質量','g/cm³','決まった値','変わる値','kg/m','面積'],
+  },
+  {
+    id:'f06', section:'③ 密度',
+    label:'密度と浮き沈みを完成させよ',
+    template:'液体よりも密度が【小さい】固体は浮き、密度が【大きい】固体は沈む。氷（0.92）は水（1.00）より密度が小さいので水に【浮く】。鉄（7.87）は水（1.00）より密度が大きいので水に【沈む】。',
+    blanks:['小さい','大きい','浮く','沈む'],
+    options:['小さい','大きい','浮く','沈む','等しい','混ざる'],
+  },
+  {
+    id:'f07', section:'① 有機物と無機物',
+    label:'物体と物質の違いを完成させよ',
+    template:'コップや机など、ものを外観や使う目的で区別したものを【物体】という。【物体】をつくっている材料（素材）のことを【物質】という。',
+    blanks:['物体','物体','物質'],
+    options:['物体','物質','材料','形','機能','素材'],
+  },
+  {
+    id:'f08', section:'② 金属と非金属',
+    label:'非金属の定義と例を完成させよ',
+    template:'金属以外の物質を【非金属】という。例えば砂糖・ガラス・水などがある。金属の性質（光沢・展性・延性・電気伝導）を【すべて】もたないと金属とはいえない。炭素は電気を通すが【非金属】に分類される。',
+    blanks:['非金属','すべて','非金属'],
+    options:['非金属','すべて','一部','有機物','金属','導体'],
+  },
+  {
+    id:'f09', section:'③ 密度',
+    label:'メスシリンダーを使った体積測定を完成させよ',
+    template:'固体の体積を測るには、固体を水に【沈める】前後のメスシリンダーの目盛りを読む。水面の【上昇】した分が固体の体積である。この方法は形が【複雑】なものの体積も測れる。',
+    blanks:['沈める','上昇','複雑'],
+    options:['沈める','上昇','複雑','浮かせる','下降','単純'],
+  },
+  {
+    id:'f10', section:'① 有機物と無機物',
+    label:'砂糖・食塩・デンプンの水への溶け方を完成させよ',
+    template:'砂糖を水に入れると【溶ける】。食塩を水に入れると【溶ける】。デンプンを水に入れると【溶けずに白くにごる】。よって水への溶け方だけでは砂糖と食塩を区別【できない】。',
+    blanks:['溶ける','溶ける','溶けずに白くにごる','できない'],
+    options:['溶ける','溶けずに白くにごる','できない','できる','沈む','気体になる'],
+  },
+  {
+    id:'f11', section:'② 金属と非金属',
+    label:'金属の展性・延性を完成させよ',
+    template:'金属をたたくと広がる性質を【展性】という。金属を引っ張るとのびる性質を【延性】という。アルミニウムをたたくと薄く広がって【アルミニウムはく】ができる。これは展性の例である。',
+    blanks:['展性','延性','アルミニウムはく'],
+    options:['展性','延性','アルミニウムはく','弾性','可塑性','金属光沢'],
+  },
+  {
+    id:'f12', section:'③ 密度',
+    label:'密度の計算を完成させよ',
+    template:'質量98.56g、体積11.0cm³の物質の密度は【8.96】g/cm³である。銅の密度は8.96g/cm³なので、この物質は【銅】であることがわかる。密度は物質の【大きさ】や形に関係なく一定の値を示す。',
+    blanks:['8.96','銅','大きさ'],
+    options:['8.96','銅','大きさ','7.87','鉄','重さ'],
+  },
+];
+
+// MODE B: 4択
+const MC_QA = [
+  {id:'b01',q:'有機物の説明として正しいものはどれか？',
+   choices:['酸素を含み燃えると水が出る','炭素を含み燃えると二酸化炭素が出る','窒素を含む物質','燃えない物質'],ans:1,
+   explain:'有機物は必ず炭素を含み、燃えると二酸化炭素を発生する。'},
+  {id:'b02',q:'次のうち有機物はどれか？',
+   choices:['食塩（塩化ナトリウム）','ガラス','エタノール','鉄'],ans:2,
+   explain:'エタノールは炭素を含む有機物。食塩・ガラス・鉄は無機物。'},
+  {id:'b03',q:'砂糖を加熱したときのようすとして正しいのはどれか？',
+   choices:['変化しない','白い粉になる','茶色になり燃えて黒い炭が残る','気体になって消える'],ans:2,
+   explain:'砂糖（有機物）は加熱すると茶色になり、さらに加熱すると燃えて黒い炭（炭素）が残る。'},
+  {id:'b04',q:'石灰水が白くにごったことで確認できるのはどれか？',
+   choices:['水素の発生','酸素の発生','二酸化炭素の発生','窒素の発生'],ans:2,
+   explain:'石灰水が白くにごるのは二酸化炭素が発生したとき。炭素が含まれていることの証拠。'},
+  {id:'b05',q:'青色の塩化コバルト紙が赤色に変わったことで確認できるのはどれか？',
+   choices:['二酸化炭素の発生','酸素の発生','水の発生','炭素の存在'],ans:2,
+   explain:'塩化コバルト紙は水に触れると青色から赤色（桃色）に変化する。水素が含まれている証拠。'},
+  {id:'b06',q:'デンプンを水に入れるとどうなるか？',
+   choices:['よく溶ける','溶けずに白くにごる','沈殿して透明になる','気体が発生する'],ans:1,
+   explain:'デンプンは水にほとんど溶けず、白くにごる。砂糖・食塩はよく溶ける。'},
+  {id:'b07',q:'金属の性質として正しいものはどれか？',
+   choices:['すべての金属が磁石につく','電気を通さない','たたくと広がる（展性）','燃えると二酸化炭素が出る'],ans:2,
+   explain:'金属は展性（たたくと広がる）・延性（引っ張るとのびる）・電気熱伝導・金属光沢の4つの性質をもつ。'},
+  {id:'b08',q:'炭素の分類として正しいのはどれか？',
+   choices:['有機物','金属','無機物','気体のみ'],ans:2,
+   explain:'炭素は炭素を含むが有機物ではなく無機物。電気を通すが金属ではない。'},
+  {id:'b09',q:'密度の単位として正しいのはどれか？',
+   choices:['g/cm²','g/cm³','cm³/g','kg/cm'],ans:1,
+   explain:'密度の単位はg/cm³（グラム毎立方センチメートル）。気体ではg/Lで表すこともある。'},
+  {id:'b10',q:'体積11.0cm³、質量98.56gの物質の密度はいくらか？',
+   choices:['7.87 g/cm³','8.96 g/cm³','10.50 g/cm³','11.35 g/cm³'],ans:1,
+   explain:'密度 = 98.56 ÷ 11.0 = 8.96 g/cm³。これは銅の密度に相当する。'},
+  {id:'b11',q:'氷（密度0.92）を水（密度1.00）に入れるとどうなるか？',
+   choices:['沈む','浮く','溶けて消える','底でとどまる'],ans:1,
+   explain:'氷の密度（0.92）＜水の密度（1.00）なので浮く。密度が小さいほうが浮く。'},
+  {id:'b12',q:'メスシリンダーで固体の体積をはかるとき何の上昇分を読むか？',
+   choices:['温度','質量','水面','気圧'],ans:2,
+   explain:'固体をメスシリンダーの水に沈めたときの水面の上昇分が固体の体積となる。'},
+  {id:'b13',q:'次のうち密度が最も大きいものはどれか？',
+   choices:['水（1.00）','アルミニウム（2.70）','鉄（7.87）','金（19.32）'],ans:3,
+   explain:'密度は金（19.32）＞鉄（7.87）＞アルミニウム（2.70）＞水（1.00）の順。'},
+  {id:'b14',q:'食塩の分類として正しいのはどれか？',
+   choices:['有機物（炭素を含む）','無機物（炭素を含まない）','金属','気体'],ans:1,
+   explain:'食塩（塩化ナトリウム：NaCl）は炭素を含まない無機物。加熱しても変化しない。'},
+  {id:'b15',q:'金属光沢とはどのような性質か？',
+   choices:['電気を通す性質','みがくと特有の輝きが出る性質','熱を伝えやすい性質','引っ張るとのびる性質'],ans:1,
+   explain:'金属光沢とはみがいたときに特有の輝きが出る性質。金属に共通の4性質の1つ。'},
+  {id:'b16',q:'次のうち無機物はどれか？',
+   choices:['砂糖','デンプン','プロパン','食塩'],ans:3,
+   explain:'食塩（NaCl）は炭素を含まない無機物。砂糖・デンプン・プロパンはすべて有機物。'},
+  {id:'b17',q:'有機物を燃やしたとき集気びんの内側がくもった。これは何が発生したからか？',
+   choices:['二酸化炭素','酸素','水','窒素'],ans:2,
+   explain:'内側がくもる（水滴がつく）のは水が発生したから。有機物に水素が含まれている証拠。'},
+  {id:'b18',q:'物体と物質の説明として正しいのはどれか？',
+   choices:['物体は材料のこと','物質はものの形や使い道のこと','コップは物体、ガラスは物質','物体と物質は同じ意味'],ans:2,
+   explain:'コップ・机などを外観や目的で区別したものが物体。物体をつくっている材料（素材）が物質。'},
+  {id:'b19',q:'質量54.0g、体積20.0cm³の金属の密度はいくらか？',
+   choices:['1.74 g/cm³','2.70 g/cm³','7.87 g/cm³','8.96 g/cm³'],ans:1,
+   explain:'密度 = 54.0 ÷ 20.0 = 2.70 g/cm³。これはアルミニウムの密度に一致する。'},
+  {id:'b20',q:'密度が等しいとき、固体を液体に入れるとどうなるか？',
+   choices:['浮く','沈む','うくもしずむもしない（中に浮く）','溶ける'],ans:2,
+   explain:'固体の密度＝液体の密度のとき、固体は液体中に浮いた状態でとどまる。'},
+  {id:'b21',q:'砂糖・食塩・デンプンのうち、加熱しても変化しないのはどれか？',
+   choices:['砂糖','食塩','デンプン','すべて変化する'],ans:1,
+   explain:'食塩（無機物）は加熱しても変化しない。砂糖・デンプン（有機物）は燃えて黒い炭が残る。'},
+  {id:'b22',q:'延性とはどのような性質か？',
+   choices:['たたくと広がる性質','引っ張るとのびる性質','みがくと光る性質','電気を通す性質'],ans:1,
+   explain:'延性は引っ張るとのびる性質。たたくと広がるのは展性。どちらも金属の性質。'},
+  {id:'b23',q:'ろうそくを燃やしたとき、石灰水が白くにごった。これはろうそくに何が含まれているからか？',
+   choices:['水素','酸素','炭素','窒素'],ans:2,
+   explain:'石灰水が白くにごる→二酸化炭素が発生→炭素が含まれている。ろうは有機物。'},
+  {id:'b24',q:'次のうち密度が最も小さいものはどれか？',
+   choices:['エタノール（0.79）','水（1.00）','食塩（2.17）','鉄（7.87）'],ans:0,
+   explain:'密度はエタノール（0.79）＜水（1.00）＜食塩（2.17）＜鉄（7.87）の順。'},
+  {id:'b25',q:'プラスチックの分類として正しいのはどれか？',
+   choices:['無機物','金属','有機物','非金属だが有機物でもない'],ans:2,
+   explain:'プラスチックは炭素を含む有機物。燃えると二酸化炭素が発生する。'},
+];
+
+// MODE C: ○×
+const OX_QA = [
+  {id:'c01',q:'砂糖は有機物である。',ans:'o',
+   explain:'砂糖は炭素を含む有機物。加熱すると燃えて黒い炭が残り、石灰水を白くにごらせる。'},
+  {id:'c02',q:'炭素（C）は有機物である。',ans:'x',
+   explain:'炭素は炭素原子そのものだが、無機物に分類される。二酸化炭素も同様に無機物。'},
+  {id:'c03',q:'食塩を加熱すると石灰水が白くにごる。',ans:'x',
+   explain:'食塩は無機物なので燃えない。石灰水が白くにごるのは二酸化炭素が発生したときのみ。'},
+  {id:'c04',q:'すべての金属は磁石につく。',ans:'x',
+   explain:'磁石につくのは鉄など一部の金属のみ。アルミニウム・銅・金などは磁石につかない。'},
+  {id:'c05',q:'炭素は電気を通すので金属に分類される。',ans:'x',
+   explain:'金属は光沢・展性・延性・電気熱伝導の4性質すべてをもつ必要がある。炭素は非金属。'},
+  {id:'c06',q:'密度は物質の大きさや形が変わると変化する。',ans:'x',
+   explain:'密度は物質ごとに決まった値を示し、大きさや形には関係しない。物質を区別する手がかりになる。'},
+  {id:'c07',q:'液体よりも密度が小さい固体は液体に浮く。',ans:'o',
+   explain:'固体の密度＜液体の密度 → 浮く。固体の密度＞液体の密度 → 沈む。'},
+  {id:'c08',q:'デンプンは有機物である。',ans:'o',
+   explain:'デンプンは炭素を含む有機物。加熱すると燃えて黒い炭が残り、石灰水を白くにごらせる。'},
+  {id:'c09',q:'水（H₂O）は有機物である。',ans:'x',
+   explain:'水は炭素を含まないので無機物。酸素・水素のみからなる。'},
+  {id:'c10',q:'密度の単位はg/cm³である。',ans:'o',
+   explain:'密度の単位はg/cm³（グラム毎立方センチメートル）。気体ではg/Lも使う。'},
+  {id:'c11',q:'エタノールは無機物である。',ans:'x',
+   explain:'エタノール（C₂H₅OH）は炭素を含む有機物。燃えると二酸化炭素と水が発生する。'},
+  {id:'c12',q:'氷は水に沈む。',ans:'x',
+   explain:'氷の密度（0.92）＜水の密度（1.00）なので氷は水に浮く。'},
+  {id:'c13',q:'砂糖を燃やすと石灰水が白くにごる。',ans:'o',
+   explain:'砂糖は有機物（炭素を含む）なので燃えると二酸化炭素が発生し、石灰水が白くにごる。'},
+  {id:'c14',q:'金属はすべて電気を通す。',ans:'o',
+   explain:'電気をよく通すことは金属の共通の性質。ただし炭素も電気を通すが金属ではない。'},
+  {id:'c15',q:'ガラスは金属である。',ans:'x',
+   explain:'ガラスは金属光沢・展性・延性・電気伝導の性質をもたない非金属（無機物）。'},
+  {id:'c16',q:'体積が同じとき、密度が大きい物質ほど質量が大きい。',ans:'o',
+   explain:'密度＝質量÷体積なので、体積が同じなら密度が大きいほど質量も大きくなる。'},
+  {id:'c17',q:'デンプンは水によく溶ける。',ans:'x',
+   explain:'デンプンは水にほとんど溶けず、白くにごる。砂糖・食塩はよく溶ける。'},
+  {id:'c18',q:'有機物を燃やすと必ず水が発生する。',ans:'x',
+   explain:'有機物の多くは水素を含むので水が発生するが、炭素のみを含む有機物（一部）は水が出ない場合もある。有機物に「必ず」水素が含まれるとは限らない。'},
+  {id:'c19',q:'メスシリンダーで固体の体積を測るとき、水面の上昇分を読む。',ans:'o',
+   explain:'固体を水に沈める前後の水面の差が固体の体積。形が複雑なものでも測れる。'},
+  {id:'c20',q:'食塩（塩化ナトリウム）は有機物である。',ans:'x',
+   explain:'食塩はNaClで炭素を含まないため無機物。加熱しても変化せず、石灰水も白くにごらない。'},
+];
+
+// ════════════════════════════════════════
+// 状態管理
+// ════════════════════════════════════════
+let mode='', questions=[], qIdx=0, okCount=0, ngCount=0;
+let missMap={}, answered=false;
+let retryMode=false, retryQuestions=[];
+let totalQuestions=0; // 通常フェーズの総問題数（正解率計算用）
+// MODE A 用
+let selectedBlank=null, blankAnswers=[], blankCorrect=[];
+
+function goHome(){
+  document.getElementById('modeScreen').style.display='';
+  document.getElementById('quizWrap').classList.remove('show');
+  document.getElementById('doneScreen').classList.add('hidden');
+  document.getElementById('doneScreen').classList.remove('show');
+}
+
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-.5); }
+
+function startMode(m, all=false){
+  mode=m; qIdx=0; okCount=0; ngCount=0; missMap={}; answered=false;
+  retryMode=false; retryQuestions=[]; totalQuestions=0;
+  document.getElementById('modeScreen').style.display='none';
+  document.getElementById('quizWrap').classList.add('show');
+
+  const badge=document.getElementById('mbadge');
+  const pfill=document.getElementById('pfill');
+  badge.className='mbadge '+m.toLowerCase();
+  badge.textContent='MODE '+m;
+  pfill.className='pfill '+m.toLowerCase();
+
+  if(m==='A'){
+    questions = all ? shuffle(FILL_QA) : shuffle(FILL_QA).slice(0,5);
+    document.getElementById('qTitle').textContent = all ? '穴埋めクイズ（全問）' : '穴埋めクイズ';
+  } else if(m==='B'){
+    questions = all ? shuffle(MC_QA) : shuffle(MC_QA).slice(0,15);
+    document.getElementById('qTitle').textContent = all ? '４択クイズ（全問）' : '４択クイズ';
+  } else {
+    questions = all ? shuffle(OX_QA) : shuffle(OX_QA).slice(0,10);
+    document.getElementById('qTitle').textContent = all ? '○×クイズ（全問）' : '○×クイズ';
+  }
+  renderQ();
+}
+
+function renderQ(){
+  answered=false;
+  const q=questions[qIdx];
+  const total=questions.length;
+  document.getElementById('progTxt').textContent=`${qIdx+1} / ${total}`;
+  document.getElementById('okCnt').textContent=okCount;
+  document.getElementById('ngCnt').textContent=ngCount;
+  document.getElementById('pfill').style.width=`${(qIdx/total)*100}%`;
+
+  // カードと結果をリセット
+  document.getElementById('qCard').classList.remove('hidden');
+  document.getElementById('doneScreen').classList.add('hidden');
+  document.getElementById('result').className='result hidden';
+  document.getElementById('nextBtn').classList.add('hidden');
+
+  // MODE A のみ答え合わせボタンを表示、B/Cは非表示
+  if(mode==='A'){
+    document.getElementById('checkBtn').classList.remove('hidden');
+  } else {
+    document.getElementById('checkBtn').classList.add('hidden');
+  }
+
+  // セクション表示
+  document.getElementById('cardLbl').textContent = q.section||'問題';
+
+  // 各Wrapをリセット（oxWrapはボタンが固定なのでinnerHTMLはリセットしない）
+  ['fillWrap','choicesWrap'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.classList.add('hidden');
+    el.innerHTML='';
+  });
+  document.getElementById('oxWrap').classList.add('hidden');
+
+  if(!retryMode && totalQuestions===0) totalQuestions=questions.length;
+  if(mode==='A') renderFill(q);
+  else if(mode==='B') renderMC(q);
+  else renderOX(q);
+}
+
+// ── MODE A ──
+function renderFill(q){
+  document.getElementById('qText').textContent=q.label;
+  const fillWrap=document.getElementById('fillWrap');
+  fillWrap.classList.remove('hidden');
+  const choicesWrap=document.getElementById('choicesWrap');
+  choicesWrap.classList.remove('hidden');
+
+  // 文テンプレートから空欄生成
+  blankAnswers=new Array(q.blanks.length).fill(null);
+  blankCorrect=q.blanks;
+  selectedBlank=null;
+
+  let html=q.template;
+  q.blanks.forEach((b,i)=>{
+    html=html.replace(`【${b}】`,`<span class="blank" id="blank${i}" data-idx="${i}" onclick="selectBlank(${i})">　　　</span>`);
+  });
+  fillWrap.innerHTML=`<div class="fill-sentence">${html}</div>`;
+
+  // 選択肢チップ：blanksで同じ語句が複数回登場する場合、その分追加して出す
+  const blankCount={};
+  q.blanks.forEach(b=>{ blankCount[b]=(blankCount[b]||0)+1; });
+  let opts=[...q.options];
+  Object.entries(blankCount).forEach(([word, cnt])=>{
+    const existing=opts.filter(o=>o===word).length;
+    for(let i=existing; i<cnt; i++) opts.push(word);
+  });
+  opts=shuffle(opts);
+  choicesWrap.innerHTML=`<div class="choices-row">${opts.map(o=>`<span class="choice-chip" onclick="pickChip(this,'${o}')">${o}</span>`).join('')}</div>`;
+
+  document.getElementById('checkBtn').textContent='答え合わせ';
+}
+
+function selectBlank(idx){
+  selectedBlank=idx;
+  document.querySelectorAll('.blank').forEach((b,i)=>{
+    b.classList.toggle('selected', i===idx);
+  });
+}
+
+function pickChip(el, val){
+  if(answered) return;
+  if(selectedBlank===null){
+    const empties=[...document.querySelectorAll('.blank')].findIndex(b=>!blankAnswers[+b.dataset.idx]);
+    if(empties===-1) return;
+    selectedBlank=empties;
+  }
+  blankAnswers[selectedBlank]=val;
+  const blankEl=document.getElementById(`blank${selectedBlank}`);
+  blankEl.textContent=val;
+
+  // 選択肢のused状態を全空欄の回答状況から再計算
+  // （同じ語句が複数回出てくる場合、使用回数分だけusedにする）
+  const usedCount={};
+  blankAnswers.forEach(v=>{ if(v) usedCount[v]=(usedCount[v]||0)+1; });
+  const chipCount={};
+  document.querySelectorAll('.choice-chip').forEach(c=>{
+    const t=c.textContent;
+    chipCount[t]=(chipCount[t]||0)+1;
+    const used=(usedCount[t]||0);
+    const total=chipCount[t];
+    // その語句の何枚目かを数えてused判定
+    let seen=0;
+    document.querySelectorAll('.choice-chip').forEach(c2=>{
+      if(c2.textContent===t){
+        seen++;
+        c2.classList.toggle('used', seen<=used);
+      }
+    });
+  });
+
+  // 次の空欄へ自動移動
+  const next=blankAnswers.findIndex((v,i)=>i>selectedBlank && !v);
+  if(next!==-1) selectBlank(next);
+  else { selectedBlank=null; document.querySelectorAll('.blank').forEach(b=>b.classList.remove('selected')); }
+}
+
+function checkFill(q){
+  let allOk=true;
+  q.blanks.forEach((correct,i)=>{
+    const blankEl=document.getElementById(`blank${i}`);
+    if(blankAnswers[i]===correct){
+      blankEl.classList.add('correct');
+    } else {
+      blankEl.classList.add('wrong');
+      blankEl.textContent=correct;
+      allOk=false;
+    }
+  });
+  return allOk;
+}
+
+// ── MODE B ──
+function renderMC(q){
+  document.getElementById('qText').textContent=q.q;
+  const wrap=document.getElementById('choicesWrap');
+  wrap.classList.remove('hidden');
+  const labels=['A','B','C','D'];
+  wrap.innerHTML=`<div class="choices-grid">${q.choices.map((c,i)=>`<button class="choice-btn" onclick="selectMC(this,${i})">${labels[i]}. ${c}</button>`).join('')}</div>`;
+  document.getElementById('checkBtn').classList.add('hidden');
+}
+
+function selectMC(el, idx){
+  if(answered) return;
+  answered=true;
+  const q=questions[qIdx];
+  const btns=document.querySelectorAll('.choice-btn');
+  btns.forEach(b=>b.disabled=true);
+  if(idx===q.ans){
+    el.classList.add('ok');
+    showResult(true, '正解！', q.explain);
+    okCount++;
+  } else {
+    el.classList.add('ng');
+    btns[q.ans].classList.add('ok');
+    showResult(false, '不正解', q.explain);
+    ngCount++;
+    missMap[q.id]=(missMap[q.id]||0)+1;
+  }
+  document.getElementById('okCnt').textContent=okCount;
+  document.getElementById('ngCnt').textContent=ngCount;
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+// ── MODE C ──
+function renderOX(q){
+  document.getElementById('qText').textContent=q.q;
+  const wrap=document.getElementById('oxWrap');
+  wrap.classList.remove('hidden');
+  document.getElementById('oxO').disabled=false;
+  document.getElementById('oxO').className='ox-btn o';
+  document.getElementById('oxX').disabled=false;
+  document.getElementById('oxX').className='ox-btn x';
+}
+
+function selectOX(sel){
+  if(answered) return;
+  answered=true;
+  const q=questions[qIdx];
+  const oBtn=document.getElementById('oxO');
+  const xBtn=document.getElementById('oxX');
+  oBtn.disabled=true; xBtn.disabled=true;
+  const isOk=(sel===q.ans);
+  if(sel==='o') oBtn.classList.add(isOk?'ok':'ng');
+  else xBtn.classList.add(isOk?'ok':'ng');
+  if(!isOk){
+    if(q.ans==='o') oBtn.classList.add('ok');
+    else xBtn.classList.add('ok');
+    missMap[q.id]=(missMap[q.id]||0)+1;
+  }
+  if(isOk) okCount++; else ngCount++;
+  showResult(isOk, isOk?'正解！':'不正解', q.explain);
+  document.getElementById('okCnt').textContent=okCount;
+  document.getElementById('ngCnt').textContent=ngCount;
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+// ── 答え合わせ（MODE A用） ──
+function doCheck(){
+  if(mode!=='A') return;
+  if(answered) return;
+  answered=true;
+  const q=questions[qIdx];
+  const allOk=checkFill(q);
+  if(allOk){
+    okCount++;
+    showResult(true,'全問正解！', q.blanks.join('・') + ' — すべて正解！');
+  } else {
+    ngCount++;
+    missMap[q.id]=(missMap[q.id]||0)+1;
+    showResult(false,'不正解あり', '赤くなった空欄の正答を確認しよう。');
+  }
+  document.getElementById('okCnt').textContent=okCount;
+  document.getElementById('ngCnt').textContent=ngCount;
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.remove('hidden');
+}
+
+function showResult(ok, title, detail){
+  const el=document.getElementById('result');
+  el.className='result show '+(ok?'ok':'ng');
+  document.getElementById('resIcon').className='res-icon '+(ok?'ok':'ng');
+  document.getElementById('resIcon').textContent=ok?'✓ '+title:'✗ '+title;
+  document.getElementById('resDet').textContent=detail;
+}
+
+function doNext(){
+  qIdx++;
+  if(qIdx>=questions.length){
+    if(retryMode){
+      // リトライ完了 → 最終結果へ
+      showDone();
+    } else {
+      // 通常終了 → ミスがあればリトライフェーズへ
+      const allQ=[...FILL_QA,...MC_QA,...OX_QA];
+      const missIds=Object.keys(missMap).filter(id=>missMap[id]>0);
+      retryQuestions=missIds.map(id=>allQ.find(q=>q.id===id)).filter(Boolean);
+      if(retryQuestions.length>0){
+        retryMode=true;
+        questions=shuffle(retryQuestions);
+        qIdx=0;
+        // リトライ開始メッセージ
+        showRetryBanner(retryQuestions.length);
+      } else {
+        showDone();
+      }
+    }
+    return;
+  }
+  renderQ();
+}
+
+function showRetryBanner(n){
+  document.getElementById('qCard').classList.add('hidden');
+  document.getElementById('result').className='result hidden';
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  const done=document.getElementById('doneScreen');
+  done.classList.remove('hidden');
+  done.classList.add('show');
+  document.getElementById('finalPct').textContent='🔁';
+  document.getElementById('finalPct').style.fontSize='48px';
+  document.getElementById('doneMsg').textContent=`ミスした${n}問をもう一度チャレンジ！`;
+  document.getElementById('weakList').classList.add('hidden');
+  // 通常ボタンを隠してリトライ専用ボタンを表示
+  document.getElementById('restartBtn').classList.add('hidden');
+  document.getElementById('retryBtn').classList.remove('hidden');
+}
+
+function startRetry(){
+  document.getElementById('doneScreen').classList.add('hidden');
+  document.getElementById('doneScreen').classList.remove('show');
+  document.getElementById('qCard').classList.remove('hidden');
+  document.getElementById('progTxt').textContent=`1 / ${questions.length}`;
+  renderQ();
+}
+
+function showDone(){
+  document.getElementById('qCard').classList.add('hidden');
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('checkBtn').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  const done=document.getElementById('doneScreen');
+  done.classList.remove('hidden');
+  done.classList.add('show');
+  const total = retryMode ? totalQuestions + questions.length : totalQuestions || questions.length;
+  const pct=Math.round(okCount/total*100);
+  document.getElementById('finalPct').textContent=pct+'%';
+  document.getElementById('pfill').style.width='100%';
+  let msg='';
+  if(pct===100) msg='🎉 パーフェクト！完璧だ！';
+  else if(pct>=80) msg='👏 よくできました！';
+  else if(pct>=60) msg='📚 もう少し！苦手をチェックしよう。';
+  else msg='💪 復習が必要！まとめプリントを見直そう。';
+  document.getElementById('doneMsg').textContent=msg;
+
+  // ボタンを通常状態に戻す
+  document.getElementById('restartBtn').classList.remove('hidden');
+  document.getElementById('retryBtn').classList.add('hidden');
+
+  const weakEntries=Object.entries(missMap).filter(([,v])=>v>0);
+  if(weakEntries.length>0){
+    const wl=document.getElementById('weakList');
+    wl.classList.remove('hidden');
+    const allQ=[...FILL_QA,...MC_QA,...OX_QA];
+    document.getElementById('weakItems').innerHTML=weakEntries.map(([id,cnt])=>{
+      const found=allQ.find(q=>q.id===id);
+      const label=found?(found.label||found.q||found.q):'';
+      return `<div class="weak-item"><span>${label}</span><span class="miss-ct">${cnt}ミス</span></div>`;
+    }).join('');
+  }
+  // 最終結果表示後はmissMapをリセット（次回に持ち越さない）
+  missMap={};
+}
+
+function restartAll(){ startMode(mode); document.getElementById('qCard').classList.remove('hidden'); }
+
+// ── LIST ──
+function showList(){
+  document.getElementById('modeScreen').style.display='none';
+  const ls=document.getElementById('listScreen');
+  ls.classList.add('show');
+
+  document.getElementById('listA').innerHTML=FILL_QA.map(q=>{
+    let filled=q.template;
+    q.blanks.forEach(b=>{
+      filled=filled.replace('\u3010'+b+'\u3011','<span style="color:var(--green);font-weight:700;">'+b+'</span>');
+    });
+    return '<div class="list-item"><div class="list-q" style="margin-bottom:6px;">'+q.label+'</div><div style="font-size:12px;line-height:2.1;">'+filled+'</div></div>';
+  }).join('');
+
+  document.getElementById('listB').innerHTML=MC_QA.map(q=>`
+    <div class="list-item">
+      <div class="list-q">${q.q}</div>
+      <div class="list-a">答え：${q.choices[q.ans]}</div>
+    </div>`).join('');
+
+  document.getElementById('listC').innerHTML=OX_QA.map(q=>`
+    <div class="list-item">
+      <div class="list-q">${q.q}</div>
+      <div class="list-a">答え：${q.ans==='o'?'○':'×'} — ${q.explain}</div>
+    </div>`).join('');
+}
+
+function hideList(){
+  document.getElementById('listScreen').classList.remove('show');
+  document.getElementById('modeScreen').style.display='';
+}
+</script>
+</body>
+</html>
